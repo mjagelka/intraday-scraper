@@ -7,7 +7,7 @@ a different table), stop and open a separate core PR (see `/change-data-model`).
 
 ## Steps
 1. **Investigate the source** (agent may help, but verify): endpoint, auth, formats, units,
-   time zone, publication timing, terms of use / rate limits. Record evidence in
+   time zone, publication timing, terms of use / rate limits. **Inspect the source's actual publication timing** (when does a period's value first appear relative to the period start: before, at, or minutes after? how does it vary?), do not assume the OTE pattern. Record evidence in
    `docs/<source>-source.md`; mark anything unverified as an assumption. Never invent behaviour.
 2. **Save a real response** as `tests/fixtures/<source>_<what>.<ext>` (include edge cases: missing
    values, DST days).
@@ -16,8 +16,11 @@ a different table), stop and open a separate core PR (see `/change-data-model`).
    - `source`, `market` (lowercase snake_case), `min_interval_seconds` (>= 30, justified in the doc);
    - `fetch` -> raw bytes; on HTTP 429 raise `SourceRateLimited(retry_after)`;
    - `parse` -> `list[MarketPrice]` (pure; skip and log unusable items);
-   - override `next_trigger` if the source publishes on a schedule; otherwise the default
-     fixed interval (`poll_interval_seconds`) applies;
+   - scheduling: the default `next_trigger` expects a new period every `period_minutes` (15),
+     `publication_offset_seconds` after the newest stored period's end (60 s; may be zero or
+     negative if the source publishes before the period starts). Set both from what you
+     measured in step 1; a late publication just costs a few retries at the rate-limit floor.
+     Override `next_trigger` only for non-periodic schedules (e.g. auctions);
    - settings are class constants with defaults.
 4. **Register** it: one entry in `ingestion/registry.py`.
 5. **Test**: `tests/unit/test_<source>_parser.py` from the fixture, scheduling tests, client tests

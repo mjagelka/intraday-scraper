@@ -39,7 +39,11 @@ class FetchWindow:
 class BaseScraper(ABC):
     source: ClassVar[str]  # e.g. "ote"
     market: ClassVar[str]  # e.g. "intraday_continuous"
-    poll_interval_seconds: ClassVar[int] = 60  # used by the default ``next_trigger``
+    # Default ``next_trigger`` schedule: one new delivery period every ``period_minutes``,
+    # published ``publication_offset_seconds`` after the previous period's end. The offset may be
+    # zero or negative for sources that publish before the period starts (see the source doc).
+    period_minutes: ClassVar[int] = 15
+    publication_offset_seconds: int = 60
     # Hard floor between two runs of this scraper, enforced by the worker whatever
     # ``next_trigger`` returns. No default on purpose: the author must choose and justify it.
     min_interval_seconds: ClassVar[int]
@@ -50,6 +54,14 @@ class BaseScraper(ABC):
             raise TypeError(
                 f"{type(self).__name__}.min_interval_seconds must be set to at least "
                 f"{MIN_ALLOWED_INTERVAL_SECONDS} (rate-limit floor, document why)"
+            )
+        if (
+            self.period_minutes * 60 + self.publication_offset_seconds
+            < MIN_ALLOWED_INTERVAL_SECONDS
+        ):
+            raise TypeError(
+                f"{type(self).__name__}: period_minutes plus publication_offset_seconds must be "
+                f"at least {MIN_ALLOWED_INTERVAL_SECONDS} s, or the scraper would poll too fast"
             )
         self.lookback_days = lookback_days
 
@@ -69,9 +81,14 @@ class BaseScraper(ABC):
     def next_trigger(self, latest_delivery_start: datetime | None, now: datetime) -> datetime:
         """When this scraper should next run, given the newest stored delivery period.
 
-        Default: a fixed interval after the newest stored delivery start; due immediately if
-        nothing is stored. Subclasses override this with source-specific timing.
+        Default: the next period is expected ``period_minutes`` after the newest stored one,
+        plus ``publication_offset_seconds`` (which may be negative: some sources publish before the
+        period starts). If it is not there yet the worker retries at the rate-limit floor, so a
+        late publication costs a few extra runs, not a minute-by-minute poll for the whole
+        period. Nothing stored: due immediately. Override for non-periodic publication schedules.
         """
         if latest_delivery_start is None:
             return now
-        return latest_delivery_start + timedelta(seconds=self.poll_interval_seconds)
+        return latest_delivery_start + timedelta(
+            minutes=self.period_minutes, seconds=self.publication_offset_seconds
+        )
