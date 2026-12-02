@@ -1,0 +1,27 @@
+{
+  "statusLine": { "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/statusline.sh" },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/format.sh" }]
+      }
+    ]
+  },
+  "permissions": {
+    "ask": [
+      "Edit(/src/energy_platform/database/**)",
+      "Edit(/src/energy_platform/schemas/**)",
+      "Edit(/src/energy_platform/api/**)",
+      "Edit(/src/energy_platform/ingestion/base.py)",
+      "Edit(/src/energy_platform/ingestion/runner.py)",
+      "Edit(/src/energy_platform/ingestion/locking.py)",
+      "Edit(/src/energy_platform/worker.py)",
+      "Edit(/migrations/**)",
+      "Edit(/deploy/**)",
+      "Edit(/.github/**)",
+      "Edit(/pyproject.toml)",
+      "Edit(/uv.lock)"
+    ]
+  }
+}

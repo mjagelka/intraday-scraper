@@ -1,0 +1,81 @@
+# Two replicas run the same loop; a PostgreSQL advisory lock per scraper lets exactly one of them
+# execute each run. If the lock holder dies, Postgres drops its lock and the other takes over.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels: {app.kubernetes.io/name: worker}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app.kubernetes.io/name: worker}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: worker}
+    spec:
+      # Service env vars (e.g. API_PORT for Service "api") would clash with our own settings.
+      enableServiceLinks: false
+      # A run is bounded by the 30 s HTTP timeout; SIGTERM lets the current run finish.
+      terminationGracePeriodSeconds: 45
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: {app.kubernetes.io/name: worker}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: wait-for-schema
+          image: energy-platform
+          command:
+            - sh
+            - -c
+            - 'until alembic current 2>/dev/null | grep -q "(head)"; do echo "waiting for migration"; sleep 2; done'
+          envFrom:
+            - secretRef: {name: energy-db}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+      containers:
+        - name: worker
+          image: energy-platform
+          command: ["python", "-m", "energy_platform.worker"]
+          envFrom:
+            - configMapRef: {name: energy-config}
+            - secretRef: {name: energy-db}
+          livenessProbe:
+            # The loop touches the heartbeat file every iteration (<= 30 s apart).
+            exec:
+              command:
+                - sh
+                - -c
+                - 'test -n "$(find /tmp/worker-heartbeat -mmin -3 2>/dev/null)"'
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 2
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: worker
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: worker}

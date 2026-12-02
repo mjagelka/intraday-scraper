@@ -1,0 +1,65 @@
+# Local development stack: database -> migration -> API + 2 workers.
+# Credentials below are DEV-ONLY and never used outside this file.
+name: energy-platform
+
+x-app: &app
+  build: .
+  image: energy-platform:dev
+  environment: &app-env
+    DATABASE_URL: postgresql+psycopg://energy:energy@db:5432/energy
+    LOG_LEVEL: INFO
+
+services:
+  db:
+    image: timescale/timescaledb:2.32.1-pg17
+    environment:
+      POSTGRES_USER: energy
+      POSTGRES_PASSWORD: energy # dev-only
+      POSTGRES_DB: energy
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U energy -d energy -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Two replicas, as in Kubernetes: the advisory lock lets exactly one run each trigger.
+  worker:
+    <<: *app
+    command: ["python", "-m", "energy_platform.worker"]
+    deploy:
+      replicas: 2
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # Unhealthy if the loop has not touched the heartbeat file for ~3 minutes.
+      test: ["CMD-SHELL", "test -n \"$(find /tmp/worker-heartbeat -mmin -3 2>/dev/null)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 2
+      start_period: 30s
+
+volumes:
+  db-data:

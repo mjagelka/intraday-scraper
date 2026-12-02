@@ -1,0 +1,44 @@
+# Adding a scraper
+
+You add a scraper by writing one package and one registry line. Shared code (runner, worker,
+repository, API, Kubernetes) does not change: the worker runs everything in the registry and the
+advisory lock keeps one replica per scraper. If you think you need a core change (a new field,
+a different table), stop and open a separate core PR (see `/change-data-model`).
+
+## Steps
+1. **Investigate the source** (agent may help, but verify): endpoint, auth, formats, units,
+   time zone, publication timing, terms of use / rate limits. Record evidence in
+   `docs/<source>-source.md`; mark anything unverified as an assumption. Never invent behaviour.
+2. **Save a real response** as `tests/fixtures/<source>_<what>.<ext>` (include edge cases: missing
+   values, DST days).
+3. **Create `src/energy_platform/ingestion/sources/<source>/`** with `client.py` (network only),
+   `parser.py` (pure), `scraper.py` (a `BaseScraper` subclass):
+   - `source`, `market` (lowercase snake_case), `min_interval_seconds` (>= 30, justified in the doc);
+   - `fetch` -> raw bytes; on HTTP 429 raise `SourceRateLimited(retry_after)`;
+   - `parse` -> `list[MarketPrice]` (pure; skip and log unusable items);
+   - override `next_trigger` if the source publishes on a schedule; otherwise the default
+     fixed interval (`poll_interval_seconds`) applies;
+   - settings are class constants with defaults.
+4. **Register** it: one entry in `ingestion/registry.py`.
+5. **Test**: `tests/unit/test_<source>_parser.py` from the fixture, scheduling tests, client tests
+   with `httpx.MockTransport`. The contract tests (`test_scraper_contract.py`) run automatically.
+6. **Check** (once, at the end): `ruff`, `mypy`, `lint-imports`, `pytest` (coverage >= 80% on new code).
+7. **Open a PR** with the template checklist. CI plus a review (`scraper-reviewer`) must pass.
+
+## What CI rejects
+Importing the database/API/worker from a scraper, a missing rate-limit floor or fixture or source
+doc, non-deterministic parsing relying on the network, coverage under 80% on changed lines,
+changes to core files without code-owner approval.
+
+## Worked example (illustrative): OTE intraday auctions (IDA)
+`ingestion/sources/ote_ida/` reuses OTE's endpoint knowledge but is its own package
+(scrapers must not import each other, so shared XML helpers would move into the core in a
+separate PR). `market = "intraday_auction_ida1"`, `next_trigger` set to the auction result time,
+`min_interval_seconds` justified from the publication schedule, fixture of a real auction response.
+The IDA service has **not** been investigated; step 1 must happen first.
+
+## Rate limiting and the worker
+- The worker enforces `max(WORKER_RETRY_SECONDS, min_interval_seconds)` between runs of a scraper,
+  whatever `next_trigger` returns, and honours `Retry-After` (capped at 1 h).
+- Adding a scraper needs no Kubernetes change. If the source is on a new host, note it in the PR
+  (there is no egress policy today).

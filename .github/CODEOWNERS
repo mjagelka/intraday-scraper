@@ -1,0 +1,28 @@
+# Code owners must approve changes to the shared core. The LAST matching pattern wins.
+# Deliberately NOT listed (free for scraper PRs): src/energy_platform/ingestion/sources/**,
+# src/energy_platform/ingestion/registry.py, tests/**, tests/fixtures/**, docs/<source>-source.md.
+# Requires branch protection "Require review from Code Owners" (see docs/ci.md).
+
+# Ingestion core, persistence, API, configuration
+/src/energy_platform/ingestion/base.py        @mjagelka
+/src/energy_platform/ingestion/runner.py      @mjagelka
+/src/energy_platform/ingestion/locking.py     @mjagelka
+/src/energy_platform/worker.py                @mjagelka
+/src/energy_platform/database/                @mjagelka
+/src/energy_platform/schemas/                 @mjagelka
+/src/energy_platform/api/                     @mjagelka
+/src/energy_platform/config.py                @mjagelka
+/src/energy_platform/timeutil.py              @mjagelka
+/migrations/                                  @mjagelka
+
+# Rules, enforcement and delivery
+/tests/unit/test_scraper_contract.py          @mjagelka
+/pyproject.toml                               @mjagelka
+/uv.lock                                      @mjagelka
+/CLAUDE.md                                    @mjagelka
+/.claude/                                     @mjagelka
+/.github/                                     @mjagelka
+/.pre-commit-config.yaml                      @mjagelka
+/deploy/                                      @mjagelka
+/Dockerfile                                   @mjagelka
+/compose*.yaml                                @mjagelka

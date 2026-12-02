@@ -1,0 +1,65 @@
+# Single PostgreSQL (TimescaleDB image) instance with a PVC. NOT highly available:
+# see docs/extensions.md (CloudNativePG) for the HA path.
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  labels: {app.kubernetes.io/name: db}
+spec:
+  selector: {app.kubernetes.io/name: db}
+  ports:
+    - name: postgres
+      port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+  labels: {app.kubernetes.io/name: db}
+spec:
+  serviceName: db
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: db}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: db}
+    spec:
+      # Service env vars (e.g. API_PORT for Service "api") would clash with our own settings.
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: postgres
+          image: timescale/timescaledb:2.32.1-pg17
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          envFrom:
+            - secretRef: {name: energy-db}
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" -h 127.0.0.1']
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" -h 127.0.0.1']
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

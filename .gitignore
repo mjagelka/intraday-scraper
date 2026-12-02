@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local configuration and secrets (copy .env.example to .env)
+.env
+.env.*
+!.env.example
+
+# Editors, OS, local agent settings
+.vscode/
+.idea/
+.DS_Store
+.claude/settings.local.json
+
+# Superseded planning notes (kept locally, not part of the repository)
+cez_implementation_instructions_chatgpt.md
+
+# Local evaluation / review reports (eval_1.md, eval_2.md, ...)
+eval_*
