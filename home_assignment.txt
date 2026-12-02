@@ -1,0 +1,25 @@
+This task would be ambiguous on purpose to evaluate the candidates (so that not just copypasting it to LLMs would help that much even though we expect them to be used). It will be judged form the point of view of agentic engineering, data engineering, devops and the energy domain (in this order).
+
+
+
+There is no time constraint, get back to us when you are ready or ask questions.
+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+Create a high availability data engineering scraping and processing system - together with depoyments and infra as code - for intraday energy data, so that new targets for scraping public data can be added easily even by someone else.
+
+
+
+This task can and would lead to LLMs doing really hard work on data engineering front – and we are interested in ways on how you would lead and constraint the agents, so that even a junior person can come to the repository and add a new scraper as a new code or a merge request such that a minimum of bad software engineering practices emerges. We want to mitigate those.
+
+
+
+Testing and deploying environemt - choose your own, we just need to be able to reproduce it from the infra as a code.
+
+
+
+Specifics like what data – look around or have agents look around.

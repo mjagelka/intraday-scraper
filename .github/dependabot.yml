@@ -14,3 +14,7 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # Python version is pinned deliberately (3.13) for compatibility; bump by hand.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
