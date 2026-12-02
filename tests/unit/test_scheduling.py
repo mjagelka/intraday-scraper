@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from tests.helpers import FixtureOte
 
 from energy_platform.ingestion.base import BaseScraper, FetchWindow
@@ -27,7 +28,6 @@ def test_ote_empty_database_is_due_immediately() -> None:
 class _Dummy(BaseScraper):
     source = "dummy"
     market = "m"
-    poll_interval_seconds = 120
     min_interval_seconds = 30
 
     async def fetch(self, window: FetchWindow) -> bytes:
@@ -37,8 +37,24 @@ class _Dummy(BaseScraper):
         return []
 
 
-def test_default_next_trigger_is_fixed_interval() -> None:
-    assert _Dummy().next_trigger(LATEST, NOW) == LATEST + timedelta(seconds=120)
+def test_default_next_trigger_is_next_period_plus_offset() -> None:
+    # Default: 15 min period, +60 s offset. Not "latest + 60 s": no minute-by-minute polling.
+    assert _Dummy().next_trigger(LATEST, NOW) == LATEST + timedelta(minutes=15, seconds=60)
+
+
+def test_default_next_trigger_allows_publication_before_period_start() -> None:
+    class Early(_Dummy):
+        publication_offset_seconds = -120
+
+    assert Early().next_trigger(LATEST, NOW) == LATEST + timedelta(minutes=13)
+
+
+def test_publication_offset_that_would_poll_too_fast_is_rejected() -> None:
+    class TooFast(_Dummy):
+        publication_offset_seconds = -(15 * 60) + 10
+
+    with pytest.raises(TypeError, match="poll too fast"):
+        TooFast()
 
 
 def test_default_next_trigger_empty_database_is_due_immediately() -> None:

@@ -44,7 +44,10 @@ def test_next_trigger_empty_db_is_due_now_and_never_in_the_past_otherwise(
 ) -> None:
     assert scraper.next_trigger(None, NOW) <= NOW
     latest = NOW - timedelta(minutes=5)
-    assert scraper.next_trigger(latest, NOW) > latest
+    # Never sooner than the rate-limit floor after the newest data, and never in a tight loop.
+    assert scraper.next_trigger(latest, NOW) >= latest + timedelta(
+        seconds=scraper.min_interval_seconds
+    )
 
 
 @pytest.mark.parametrize("scraper", SCRAPERS, ids=_id)
