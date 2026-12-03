@@ -1,3 +1,5 @@
+"""Liveness and readiness endpoints (Kubernetes probes)."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException

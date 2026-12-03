@@ -26,7 +26,11 @@ class ParseError(Exception):
 
 
 def envelope(server_time: datetime, body: bytes) -> bytes:
-    """Bundle the HTTP body with the server's clock reading. Used by the client."""
+    """Bundle the HTTP body with the server's clock reading. Used by the client.
+
+    ``parse`` takes bytes only (the shared contract), so the server time has to travel inside
+    them. The body is spliced in as-is rather than re-encoded, so fixtures stay byte-exact.
+    """
     return b'{"server_time":%s,"results":%s}' % (json.dumps(server_time.isoformat()).encode(), body)
 
 

@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import ClassVar
 
+import httpx
+
 from energy_platform.schemas import MarketPrice
 from energy_platform.timeutil import PRAGUE
 
@@ -28,6 +30,13 @@ class SourceRateLimited(Exception):
         self.retry_after_seconds = retry_after_seconds
 
 
+def raise_if_rate_limited(response: httpx.Response) -> None:
+    """Shared HTTP 429 handling for clients: raise ``SourceRateLimited`` with ``Retry-After``."""
+    if response.status_code == 429:
+        retry_after = response.headers.get("Retry-After", "")
+        raise SourceRateLimited(int(retry_after) if retry_after.isdigit() else None)
+
+
 @dataclass(frozen=True)
 class FetchWindow:
     """Inclusive range of market-local (Europe/Prague) delivery dates to request."""
@@ -43,7 +52,7 @@ class BaseScraper(ABC):
     # published ``publication_offset_seconds`` after the previous period's end. The offset may be
     # zero or negative for sources that publish before the period starts (see the source doc).
     period_minutes: ClassVar[int] = 15
-    publication_offset_seconds: int = 60
+    publication_offset_seconds: ClassVar[int] = 60
     # Hard floor between two runs of this scraper, enforced by the worker whatever
     # ``next_trigger`` returns. No default on purpose: the author must choose and justify it.
     min_interval_seconds: ClassVar[int]

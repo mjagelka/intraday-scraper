@@ -1,3 +1,5 @@
+"""OKTE (Slovakia) continuous intraday scraper; facts and assumptions in docs/okte-source.md."""
+
 from energy_platform.ingestion.base import BaseScraper, FetchWindow, RawData
 from energy_platform.ingestion.sources.okte.client import OkteClient
 from energy_platform.ingestion.sources.okte.parser import MARKET, SOURCE, parse_idm_results

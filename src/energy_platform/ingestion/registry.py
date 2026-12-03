@@ -9,6 +9,8 @@ from energy_platform.ingestion.sources.ote.scraper import OteIntradayScraper
 
 
 def build_scrapers(settings: Settings) -> list[BaseScraper]:
+    # ``settings`` is unused today (scraper settings are class constants); it is kept so a future
+    # scraper that needs configuration does not change this signature.
     return [
         OteIntradayScraper(OteClient()),
         OkteIntradayScraper(OkteClient()),

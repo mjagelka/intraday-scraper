@@ -1,3 +1,5 @@
+"""SQLAlchemy model of the single ``market_prices`` table (migration: ``migrations/versions``)."""
+
 from datetime import datetime
 from decimal import Decimal
 

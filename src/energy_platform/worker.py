@@ -39,6 +39,14 @@ def compute_due_at(next_trigger: datetime, not_before: datetime | None) -> datet
 
 
 class Worker:
+    """Runs every registered scraper when it is due.
+
+    One pass (``run_once``), per scraper: ask the database when it is due; if due, try its advisory
+    lock (only one replica gets it); re-check "still due" under the lock; run it; remember a
+    back-off so a failed or empty run is not retried in a tight loop. ``run_forever`` repeats the
+    pass and sleeps until the earliest due time.
+    """
+
     def __init__(
         self,
         scrapers: list[BaseScraper],
@@ -52,10 +60,13 @@ class Worker:
         self._lock_engine = lock_engine
         self._settings = settings
         self._clock = clock
-        # In memory only: losing it on restart costs at most one extra immediate run.
+        # "source:market" -> earliest time this replica may run the scraper again (retry back-off,
+        # rate-limit floor, Retry-After, lock-busy delay). In memory only: losing it on restart
+        # costs at most one extra immediate run.
         self._not_before: dict[str, datetime] = {}
 
     async def _due_at(self, scraper: BaseScraper) -> datetime:
+        """Earliest run time: the scraper trigger (from stored data), after any back-off."""
         now = self._clock()
         async with self._sessions() as session:
             latest = await MarketPriceRepository(session).latest_delivery_start(
@@ -74,6 +85,8 @@ class Worker:
                 logger.info(
                     "lock busy, skipping", extra={"event": "lock", "acquired": False, **fields}
                 )
+                # Another replica is running it. Look again soon (it may crash and free the lock)
+                # instead of waiting for the scraper's next trigger.
                 self._not_before[name] = self._clock() + timedelta(
                     seconds=LOCK_BUSY_BACKOFF_SECONDS
                 )
@@ -93,6 +106,8 @@ class Worker:
             floor = max(self._settings.worker_retry_seconds, scraper.min_interval_seconds)
             self._not_before[name] = not_before_after_attempt(attempted_at, floor)
             result = await run_scraper(scraper, self._sessions, attempted_at)
+            # Set before the run so a crash mid-run still backs off; widened if the source
+            # answered 429 with a longer Retry-After (capped).
             if result.retry_after_seconds is not None:  # the source asked us to slow down
                 backoff = min(max(floor, result.retry_after_seconds), MAX_RETRY_AFTER_SECONDS)
                 self._not_before[name] = not_before_after_attempt(self._clock(), backoff)
@@ -102,9 +117,10 @@ class Worker:
         earliest: datetime | None = None
         for scraper in self._scrapers:
             try:
-                if await self._due_at(scraper) <= self._clock():
-                    await self._run_if_due(scraper)
                 due = await self._due_at(scraper)
+                if due <= self._clock():
+                    await self._run_if_due(scraper)
+                    due = await self._due_at(scraper)  # the run changed the data and the back-off
             except Exception:
                 logger.exception(
                     "worker iteration failed",

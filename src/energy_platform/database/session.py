@@ -1,3 +1,5 @@
+"""Async engine and session factory for the API and the worker."""
+
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,

@@ -4,7 +4,7 @@ from datetime import date
 
 import httpx
 
-from energy_platform.ingestion.base import SourceRateLimited
+from energy_platform.ingestion.base import raise_if_rate_limited
 from energy_platform.ingestion.sources.ote.parser import NAMESPACE
 
 SOAP_ACTION = f"{NAMESPACE}/GetImPricePeriodE"
@@ -22,7 +22,7 @@ _ENVELOPE = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 class OteClientError(Exception):
-    pass
+    """Unexpected HTTP status from OTE."""
 
 
 class OteClient:
@@ -47,9 +47,7 @@ class OteClient:
         headers = {"Content-Type": "text/xml; charset=utf-8", "SOAPAction": f'"{SOAP_ACTION}"'}
         async with httpx.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
             response = await client.post(self._endpoint, content=body.encode(), headers=headers)
-        if response.status_code == 429:
-            retry_after = response.headers.get("Retry-After", "")
-            raise SourceRateLimited(int(retry_after) if retry_after.isdigit() else None)
+        raise_if_rate_limited(response)
         if response.status_code != 200:
             raise OteClientError(f"OTE returned HTTP {response.status_code}")
         return response.content

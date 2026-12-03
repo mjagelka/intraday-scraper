@@ -1,3 +1,5 @@
+"""Alembic environment: URL from ``DATABASE_URL`` (Settings), metadata from the ORM models."""
+
 from alembic import context
 from sqlalchemy import create_engine
 

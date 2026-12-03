@@ -5,12 +5,12 @@ from email.utils import parsedate_to_datetime
 
 import httpx
 
-from energy_platform.ingestion.base import SourceRateLimited
+from energy_platform.ingestion.base import raise_if_rate_limited
 from energy_platform.ingestion.sources.okte.parser import PRODUCT_MINUTES, envelope
 
 
 class OkteClientError(Exception):
-    pass
+    """Unexpected HTTP status or missing ``Date`` header from OKTE."""
 
 
 class OkteClient:
@@ -31,9 +31,7 @@ class OkteClient:
             timeout=self.TIMEOUT_SECONDS, transport=self._transport
         ) as client:
             response = await client.get(self.ENDPOINT, params=params)
-        if response.status_code == 429:
-            retry_after = response.headers.get("Retry-After", "")
-            raise SourceRateLimited(int(retry_after) if retry_after.isdigit() else None)
+        raise_if_rate_limited(response)
         if response.status_code != 200:
             raise OkteClientError(f"OKTE returned HTTP {response.status_code}")
         date_header = response.headers.get("Date")
