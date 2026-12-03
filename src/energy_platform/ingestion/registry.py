@@ -2,6 +2,8 @@
 
 from energy_platform.config import Settings
 from energy_platform.ingestion.base import BaseScraper
+from energy_platform.ingestion.sources.okte.client import OkteClient
+from energy_platform.ingestion.sources.okte.scraper import OkteIntradayScraper
 from energy_platform.ingestion.sources.ote.client import OteClient
 from energy_platform.ingestion.sources.ote.scraper import OteIntradayScraper
 
@@ -13,4 +15,5 @@ def build_scrapers(settings: Settings) -> list[BaseScraper]:
             lookback_days=settings.ote_lookback_days,
             publication_offset_seconds=settings.ote_publication_offset_seconds,
         ),
+        OkteIntradayScraper(OkteClient()),
     ]
