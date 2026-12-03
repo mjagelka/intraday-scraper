@@ -26,10 +26,13 @@ class OteClientError(Exception):
 
 
 class OteClient:
+    ENDPOINT = "https://www.ote-cr.cz/pw-data/services/PublicDataService"
+    TIMEOUT_SECONDS = 30.0
+
     def __init__(
         self,
-        endpoint: str,
-        timeout_seconds: float,
+        endpoint: str = ENDPOINT,
+        timeout_seconds: float = TIMEOUT_SECONDS,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._endpoint = endpoint

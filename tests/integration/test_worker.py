@@ -44,7 +44,7 @@ async def make_worker(
         )
         assert session.bind is not None
         return Worker(
-            [ote.scraper(publication_offset_seconds=60)],
+            [ote.scraper()],
             async_sessionmaker(session.bind, expire_on_commit=False),
             lock_engine,
             settings,

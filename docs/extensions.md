@@ -28,8 +28,8 @@ retention policies. The primary key already includes `delivery_start`. Do this f
 (forecasts, trades, order books).
 
 ## Backfill after long outages
-**Why deferred:** the rolling lookback (`OTE_LOOKBACK_DAYS`, default 1) covers short outages.
-**How:** raise `OTE_LOOKBACK_DAYS` for a one-off run, or add a CLI that walks a date range through
+**Why deferred:** the rolling lookback (`lookback_days`, default 1) covers short outages.
+**How:** pass a larger `lookback_days` to the scraper for a one-off run, or add a CLI that walks a date range through
 the same runner.
 
 ## Revision history for corrected prices

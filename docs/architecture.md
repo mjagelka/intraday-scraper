@@ -57,7 +57,7 @@ the parser needs attention. See [decisions.md](decisions.md).
 
 ## Scheduling
 
-- OTE IM trigger: `latest stored delivery start + 15 min + 60 s` (`OTE_PUBLICATION_OFFSET_SECONDS`).
+- OTE IM trigger: `latest stored delivery start + 15 min + 60 s` (`OteIntradayScraper.publication_offset_seconds`, a class constant).
   Empty database: due immediately. The base-class default is a fixed interval after the latest start.
 - Retry / no new data: after any run (failed or with no new rows) a scraper is not run again
   before `last attempt + WORKER_RETRY_SECONDS` (default 60 s). The state is in worker memory only;

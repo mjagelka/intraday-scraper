@@ -41,8 +41,10 @@ and equals `purchaseSuccessfulVolume + saleSuccessfulVolume` in every row we loo
 appears on both sides and is counted twice, while a cross-border trade is counted once. OKTE does
 not say which, so this is not a netted traded volume and may be up to twice the true figure. In all 288 saved rows `successfulVolume` equals the sum of the
 two sides, which fits over-counting more than it fits a netted figure. The value is stored
-because the figure is OKTE's own volume for the period and the column should not be empty for one
-source; it is the weakest field of this scraper and the first one to revisit.
+**deliberately**: the owner wants the volumes kept for possible future market-volume and shortage
+prediction, and the figure is OKTE's own, not a derived or filled value. The exact use case is not
+defined yet, so the semantics above are a known caveat rather than a defect; revisit them when a
+consumer needs a netted or comparable figure.
 We also have not verified whether OTE's `Volume` counts one side or both, so the two sources'
 `traded_volume` may not be strictly comparable. Treat the figure as "OKTE's own volume of the
 period", not as a cross-source-comparable quantity, until this is confirmed.
