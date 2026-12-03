@@ -12,11 +12,9 @@ class OteIntradayScraper(BaseScraper):
     # Observed resolution is PT15M only (docs/ote-source.md); the base class default
     # ``next_trigger`` (latest + period + offset) applies.
     period_minutes = 15
+    publication_offset_seconds = 60
 
-    def __init__(
-        self, client: OteClient, lookback_days: int = 1, publication_offset_seconds: int = 60
-    ) -> None:
-        self.publication_offset_seconds = publication_offset_seconds  # before the base validation
+    def __init__(self, client: OteClient, lookback_days: int = 1) -> None:
         super().__init__(lookback_days)
         self._client = client
 

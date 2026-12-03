@@ -11,11 +11,6 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://energy:energy@localhost:5432/energy"
 
-    ote_endpoint: str = "https://www.ote-cr.cz/pw-data/services/PublicDataService"
-    ote_http_timeout_seconds: float = Field(default=30, gt=0)
-    ote_lookback_days: int = Field(default=1, ge=0)
-    ote_publication_offset_seconds: int = Field(default=60, ge=0)
-
     worker_retry_seconds: int = Field(default=60, ge=1)
     worker_max_sleep_seconds: int = Field(default=30, ge=1)
     worker_heartbeat_path: str = "/tmp/worker-heartbeat"

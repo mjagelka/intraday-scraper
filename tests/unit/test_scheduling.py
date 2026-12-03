@@ -12,12 +12,13 @@ LATEST = datetime(2026, 11, 30, 12, 15, tzinfo=UTC)  # period 12:15-12:30 UTC st
 
 
 def test_ote_next_trigger_is_latest_plus_period_plus_offset() -> None:
-    scraper = FixtureOte().scraper(publication_offset_seconds=60)
+    scraper = FixtureOte().scraper()
     assert scraper.next_trigger(LATEST, NOW) == datetime(2026, 11, 30, 12, 31, tzinfo=UTC)
 
 
 def test_ote_offset_is_configurable() -> None:
-    scraper = FixtureOte().scraper(publication_offset_seconds=20)
+    scraper = FixtureOte().scraper()
+    scraper.publication_offset_seconds = 20
     assert scraper.next_trigger(LATEST, NOW) == LATEST + timedelta(minutes=15, seconds=20)
 
 

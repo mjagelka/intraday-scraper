@@ -10,10 +10,6 @@ from energy_platform.ingestion.sources.ote.scraper import OteIntradayScraper
 
 def build_scrapers(settings: Settings) -> list[BaseScraper]:
     return [
-        OteIntradayScraper(
-            OteClient(settings.ote_endpoint, settings.ote_http_timeout_seconds),
-            lookback_days=settings.ote_lookback_days,
-            publication_offset_seconds=settings.ote_publication_offset_seconds,
-        ),
+        OteIntradayScraper(OteClient()),
         OkteIntradayScraper(OkteClient()),
     ]

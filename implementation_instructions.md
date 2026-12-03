@@ -131,13 +131,13 @@ class BaseScraper(ABC):
 
 ### 5.4 Lookback
 
-- OTE accepts whole dates: request **yesterday..today (Prague dates)** — configurable `OTE_LOOKBACK_DAYS` (default 1). Covers ≥24 h; handles initial population and short outages.
+- OTE accepts whole dates: request **yesterday..today (Prague dates)** — `lookback_days` on the scraper (default 1). Covers ≥24 h; handles initial population and short outages.
 - Outages beyond lookback: documented (increase lookback / future backfill CLI).
 
 ### 5.5 Scheduling
 
 - Base class default `next_trigger`: fixed interval (config).
-- **OTE IM override:** `next_trigger = latest_delivery_start + duration + offset`, offset default **60 s** (`OTE_PUBLICATION_OFFSET_SECONDS`). Empty DB → due immediately.
+- **OTE IM override:** `next_trigger = latest_delivery_start + duration + offset`, offset default **60 s** (`publication_offset_seconds`, a class constant). Empty DB → due immediately.
 - **Retry / no new data:** after any run (failed or with no new rows), the scraper is not run again before `last_attempt + retry_interval` (default **60 s**, `WORKER_RETRY_SECONDS`). `last_attempt` lives in memory only; losing it on restart causes at most one immediate extra run. This prevents tight loops without a scheduler-state table.
 - Timezones: store UTC; interpret delivery dates/period indices in `Europe/Prague`.
 - Loop: for each registered scraper, if due → try lock → run; then sleep until the earliest next trigger (capped, e.g. ≤ 30 s, to stay responsive to SIGTERM and lock changes).
@@ -179,7 +179,7 @@ One table `market_prices`, plain PostgreSQL table (no hypertable):
 
 ## 7. API
 
-- `GET /api/v1/prices` — filters `source`, `market`, `from`, `to` (delivery_start), `duration_minutes`; `limit` (default 100, max 1000), `offset`, `order` (`asc`/`desc` by `delivery_start`). Validate `from <= to`. Latest record = `order=desc&limit=1`.
+- `GET /api/v1/prices` — filters `source`, `market`, `from`, `to` (delivery_start), `duration_minutes`; `limit` (default 100000 = everything that matches, max 100000), `offset`, `order` (`asc`/`desc` by `delivery_start`). Validate `from <= to`. Latest record = `order=desc&limit=1`.
 - `GET /health` — liveness. `GET /ready` — includes DB connectivity.
 - Internal ClusterIP only; auth documented as a production concern.
 
@@ -198,7 +198,7 @@ Python **3.13**, uv (`pyproject.toml`, `uv.lock`, `.python-version`), FastAPI, P
 
 ## 10. Configuration
 
-Pydantic Settings from env vars; `.env.example` committed, no secrets. Values: DB URL, OTE endpoint, HTTP timeout, `OTE_LOOKBACK_DAYS`, `OTE_PUBLICATION_OFFSET_SECONDS`, `WORKER_RETRY_SECONDS`, worker max sleep, heartbeat path, API host/port, log level.
+Pydantic Settings from env vars; `.env.example` committed, no secrets. Values: DB URL, `WORKER_RETRY_SECONDS`, worker max sleep, heartbeat path, API host/port, log level.
 
 ## 11. Logging
 

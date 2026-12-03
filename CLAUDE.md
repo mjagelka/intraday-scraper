@@ -16,7 +16,8 @@ Scraping + processing of public intraday energy data. Production code is determi
 - Scrapers never import `database`, `api`, `worker`, `runner`, `registry`, `locking`, or other
   scrapers (`uv run lint-imports`).
 - `parse` is pure: bytes in, `MarketPrice` list out. No I/O, no clock, no randomness. Skip and log
-  unusable items; never invent or fill records.
+  unusable items; never invent or fill records. Optional fields the source really provides (for
+  example volume) may be stored as-is when their meaning and caveats are written in the source doc.
 - Never invent source behaviour. Save a real response as `tests/fixtures/<source>_*` and write
   what you verified (and what you assumed) in `docs/<source>-source.md`.
 - Every scraper sets `min_interval_seconds` (>= 30) and justifies it in its source doc. Raise

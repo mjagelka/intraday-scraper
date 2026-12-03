@@ -3,10 +3,6 @@ kind: ConfigMap
 metadata:
   name: energy-config
 data:
-  OTE_ENDPOINT: https://www.ote-cr.cz/pw-data/services/PublicDataService
-  OTE_HTTP_TIMEOUT_SECONDS: "30"
-  OTE_LOOKBACK_DAYS: "1"
-  OTE_PUBLICATION_OFFSET_SECONDS: "60"
   WORKER_RETRY_SECONDS: "60"
   WORKER_MAX_SLEEP_SECONDS: "30"
   WORKER_HEARTBEAT_PATH: /tmp/worker-heartbeat

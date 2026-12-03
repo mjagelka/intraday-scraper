@@ -9,6 +9,9 @@ a different table), stop and open a separate core PR (see `/change-data-model`).
 1. **Investigate the source** (agent may help, but verify): endpoint, auth, formats, units,
    time zone, publication timing, terms of use / rate limits. **Inspect the source's actual publication timing** (when does a period's value first appear relative to the period start: before, at, or minutes after? how does it vary?), do not assume the OTE pattern. Record evidence in
    `docs/<source>-source.md`; mark anything unverified as an assumption. Never invent behaviour.
+   Optional fields the source really provides (e.g. volume) may be stored as published, even if
+   their semantics are not fully confirmed, provided the caveat is documented; never derive or
+   fill values the source does not give.
 2. **Save a real response** as `tests/fixtures/<source>_<what>.<ext>` (include edge cases: missing
    values, DST days).
 3. **Create `src/energy_platform/ingestion/sources/<source>/`** with `client.py` (network only),
