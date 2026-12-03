@@ -36,12 +36,18 @@ Importing the database/API/worker from a scraper, a missing rate-limit floor or 
 doc, non-deterministic parsing relying on the network, coverage under 80% on changed lines,
 changes to core files without code-owner approval.
 
-## Worked example (illustrative): OTE intraday auctions (IDA)
-`ingestion/sources/ote_ida/` reuses OTE's endpoint knowledge but is its own package
-(scrapers must not import each other, so shared XML helpers would move into the core in a
-separate PR). `market = "intraday_auction_ida1"`, `next_trigger` set to the auction result time,
-`min_interval_seconds` justified from the publication schedule, fixture of a real auction response.
-The IDA service has **not** been investigated; step 1 must happen first.
+## Worked examples
+Copy the shape of a real scraper:
+- `sources/ote/` (SOAP/XML, local date + period index converted with `timeutil`, published after
+  the period starts) and `docs/ote-source.md`.
+- `sources/okte/` (JSON, UTC timestamps, published before delivery). It shows how a scraper needs
+  the server clock without breaking `parse` purity: the client wraps the body with the response
+  `Date` header (`envelope`), and `parse` drops periods that have not started. See
+  `docs/okte-source.md`.
+
+Next planned source: OTE intraday auctions (IDA), **not yet investigated** (step 1 first). It
+would be its own package: scrapers must not import each other, so shared helpers would move into
+the core in a separate PR.
 
 ## Rate limiting and the worker
 - The worker enforces `max(WORKER_RETRY_SECONDS, min_interval_seconds)` between runs of a scraper,

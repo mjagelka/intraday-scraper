@@ -1,8 +1,13 @@
-# Energy platform — OTE intraday market data
+# Energy platform — intraday market data
 
 A small, reproducible, highly available data acquisition platform for public electricity market
-data. It currently scrapes one source: the **OTE Czech continuous intraday market (IM)**,
-stores the 15-minute volume-weighted average prices in PostgreSQL and serves them over a read API.
+data. It scrapes the continuous intraday markets of two sources, stores the 15-minute
+volume-weighted average prices in PostgreSQL and serves them over a read API.
+
+| Source | Market | Service | Details |
+|---|---|---|---|
+| `ote` | Czech continuous intraday (IM) | SOAP | [docs/ote-source.md](docs/ote-source.md) |
+| `okte` | Slovak continuous intraday (IDM) | JSON | [docs/okte-source.md](docs/okte-source.md) |
 
 Scope is data scraping and processing only. A new scraper is added by writing a subclass of
 `BaseScraper` and registering it in one list; ingestion, scheduling, locking, persistence and the API
@@ -27,8 +32,9 @@ curl localhost:8000/ready
 docker compose down -v                # stop and delete the data volume
 ```
 
-The first run fetches yesterday and today from OTE (~170 rows); after that each new quarter-hour
-is picked up about a minute after it starts.
+The first run fetches yesterday and today from each source (a few hundred rows); after that each
+new quarter-hour is picked up about a minute after it starts (OTE) or right when it starts (OKTE,
+which publishes earlier but is only stored once the period has started; see its source doc).
 
 ## Quick start — Kubernetes (kind, single node)
 
@@ -77,7 +83,7 @@ TEST_DATABASE_URL=postgresql+psycopg://energy:energy@localhost:55432/energy \
 docker compose -f compose.test.yaml down
 ```
 
-Live OTE is a manual smoke test, never part of CI:
+Live sources are a manual smoke test, never part of CI:
 `DATABASE_URL=... uv run python -m energy_platform.worker`.
 
 Settings are environment variables; see [.env.example](.env.example). CI is in
@@ -88,13 +94,16 @@ Settings are environment variables; see [.env.example](.env.example). CI is in
 `GET /api/v1/prices` — filters `source`, `market`, `from`, `to` (inclusive, on `delivery_start`;
 naive timestamps are UTC), `duration_minutes`; paging `limit` (default: everything that matches, max 100000), `offset`;
 `order=asc|desc`. Latest record: `order=desc&limit=1`. Prices and volumes are JSON **strings** to
-stay exact. `GET /health` is liveness, `GET /ready` checks the database. The API is internal
+stay exact. `traded_volume` is in MWh, but its meaning is source-specific: OKTE's figure may count
+both sides of a trade (see [docs/okte-source.md](docs/okte-source.md)), so do not compare it
+across sources. `GET /health` is liveness, `GET /ready` checks the database. The API is internal
 (ClusterIP) and has no authentication.
 
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md) — components, data flow, scheduling, HA model
-- [docs/ote-source.md](docs/ote-source.md) — verified OTE details, assumptions, timing evidence
+- [docs/ote-source.md](docs/ote-source.md), [docs/okte-source.md](docs/okte-source.md) — verified
+  source details, assumptions, timing evidence
 - [docs/decisions.md](docs/decisions.md) — short decision records
 - [docs/extensions.md](docs/extensions.md) — what is deliberately not implemented and how to add it
 - [docs/adding-a-scraper.md](docs/adding-a-scraper.md) — how to add a source (also: `CLAUDE.md`, `.claude/`)
