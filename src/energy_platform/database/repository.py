@@ -1,3 +1,5 @@
+"""Reads and writes of ``market_prices``. Insert-only: rows are never updated."""
+
 from collections.abc import Sequence
 from datetime import datetime
 

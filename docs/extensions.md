@@ -2,8 +2,8 @@
 
 Each item: why it was deferred and how to add it.
 
-## OTE intraday auctions (IDA) scraper — first extension
-**Why deferred:** scope; one source is enough for a vertical slice. **How:** subclass `BaseScraper`
+## OTE intraday auctions (IDA) scraper — next extension
+**Why deferred:** scope; two continuous-market sources already prove the contract. **How:** subclass `BaseScraper`
 with `market = "intraday_auction_ida1"` (and so on), implement `fetch` and a pure `parse`, override
 `next_trigger` to the auction result times, add the instance to `ingestion/registry.py`, add fixtures
 and parser tests. No change to the runner, worker, repository or API. The IDA service, fields and
@@ -55,12 +55,8 @@ Kafka, Dagster, Redis, object storage and message brokers, a separate scheduler 
 probabilistic parsing in production. Production fetching, parsing and persistence stay deterministic.
 
 ## Agent tooling assumptions (Claude Code)
-**Assumption:** the whole team uses Claude Code. Agent guidance lives in `CLAUDE.md`,
-`.claude/skills/` (`/add-scraper`, `/change-data-model`), `.claude/agents/scraper-reviewer.md`,
-`.claude/settings.json` (format hook, status line with cost, ask-before-editing core paths) and
+**Assumption:** the whole team uses Claude Code; guidance is in `CLAUDE.md`, `.claude/` and
 `docs/adding-a-scraper.md`. The hard guarantees are tool-independent and live in CI (import
-boundaries, contract tests, coverage gates, CODEOWNERS). **If the team adopts another tool:** add an
-`AGENTS.md` that points to `CLAUDE.md` / `docs/adding-a-scraper.md`, and port the skills as the
-tool's equivalent; CI needs no change. Credit control is partly instruction-based (run targeted
-tests, full suite once, `/clear` between tasks); hard spend limits are an organisation setting
-outside the repository.
+boundaries, contract tests, coverage gates, CODEOWNERS). **Another tool:** add an `AGENTS.md`
+pointing to `CLAUDE.md` and port the skills; CI needs no change. Hard spend limits are an
+organisation setting outside the repository.

@@ -1,3 +1,5 @@
+"""FastAPI dependencies."""
+
 from collections.abc import AsyncIterator
 
 from fastapi import Request

@@ -12,7 +12,7 @@ One repository, one Python package (`energy_platform`), one Docker image, differ
 | Database | `timescale/timescaledb:2.32.1-pg17` | single StatefulSet instance + PVC |
 
 ```text
-OTE SOAP -> OteClient -> parser -> MarketPrice (Pydantic)
+OTE SOAP / OKTE JSON -> client -> parser -> MarketPrice (Pydantic)
                                         |
         worker loop: due? -> advisory lock -> still due? -> runner
                                         |
@@ -38,10 +38,9 @@ worker, repository or API.
 
 1. `fetch_window(now)`: a rolling lookback in market-local dates (default yesterday..today).
 2. `fetch`, `parse`; records for another source/market than declared are rejected.
-3. Ask the repository which natural keys already exist in the parsed time range.
-4. Insert only the new ones with `INSERT ... ON CONFLICT DO NOTHING`; the primary key is the final
-   safeguard.
-5. Log one JSON line: success, duration, parsed / inserted / duplicates, latest delivery period, error.
+3. Insert with `INSERT ... ON CONFLICT DO NOTHING`: rows whose natural key exists are skipped by
+   the database itself, so the primary key is the only deduplication mechanism.
+4. Log one JSON line: success, duration, parsed / inserted / duplicates, latest delivery period, error.
 
 Records are immutable: never updated, `retrieved_at` is set once by the database on first insert.
 A failed run writes nothing. Because every run re-requests the lookback window and skips what is
@@ -53,21 +52,29 @@ period in the window; no artificial rows are ever written for missing data.
 An item without `Price`, or any malformed item, is never stored: it is logged as a `WARNING` and
 skipped, the remaining valid items are saved. A response that is unusable as a whole (not XML, SOAP
 Fault, no `Result`) fails the run. OTE is not expected to send malformed items, so a warning means
-the parser needs attention. See [decisions.md](decisions.md).
+the parser needs attention. OKTE follows the same policy; a period without trades (no price) is
+skipped quietly. See [decisions.md](decisions.md).
 
 ## Scheduling
 
-- OTE IM trigger: `latest stored delivery start + 15 min + 60 s` (`OteIntradayScraper.publication_offset_seconds`, a class constant).
-  Empty database: due immediately. The base-class default is a fixed interval after the latest start.
+- Default trigger (`BaseScraper.next_trigger`): `latest stored delivery start + period_minutes +
+  publication_offset_seconds`; empty database: due immediately. Both are class constants set per
+  scraper from measurements:
+
+  | Scraper | Offset | Why |
+  |---|---|---|
+  | OTE | +60 s | a period appears shortly after it starts, sometimes minutes late |
+  | OKTE | +5 s | published ~30 min ahead, but only stored once started (clock-skew margin) |
 - Retry / no new data: after any run (failed or with no new rows) a scraper is not run again
   before `last attempt + WORKER_RETRY_SECONDS` (default 60 s). The state is in worker memory only;
   losing it on restart causes at most one extra immediate run, and no scheduler-state table is needed.
 - The loop sleeps until the earliest due time, at most `WORKER_MAX_SLEEP_SECONDS` (30 s), so it
   stays responsive to SIGTERM. SIGTERM lets the current run finish (bounded by the 30 s HTTP
   timeout; the pod grace period is 45 s).
-- Times are stored in UTC. Delivery dates and period indices are interpreted in `Europe/Prague`:
-  start = Prague midnight (as UTC) + (index − 1) × duration, which handles the 92- and 100-period
-  DST days without ambiguous local times. Both DST days are covered by real OTE fixtures.
+- Times are stored in UTC. The fetch window is a range of `Europe/Prague` dates (Slovakia shares
+  the time zone). OTE gives a local date plus a period index: start = Prague midnight (as UTC) +
+  (index − 1) × duration, which handles the 92- and 100-period DST days without ambiguous local
+  times. OKTE gives UTC timestamps directly. Both DST days are covered by real fixtures of both.
 
 ## High availability
 
@@ -89,7 +96,8 @@ the parser needs attention. See [decisions.md](decisions.md).
 ## Data model
 
 One plain table `market_prices`; the primary key is the natural key
-`(source, market, delivery_start, duration_minutes)`; `price` is EUR/MWh, `traded_volume` MWh.
+`(source, market, delivery_start, duration_minutes)`; `price` is EUR/MWh, `traded_volume` MWh. The volume's meaning is source-specific (OKTE may count
+both sides of a trade, see [okte-source.md](okte-source.md)), so it is not comparable across sources.
 There is no surrogate id. Keeping the time column in the key leaves the option of converting
 to a TimescaleDB hypertable later. The expected volume is about 100 rows a day for IM.
 

@@ -1,3 +1,5 @@
+"""OTE (Czech Republic) continuous intraday scraper; facts and assumptions in docs/ote-source.md."""
+
 from energy_platform.ingestion.base import BaseScraper, FetchWindow, RawData
 from energy_platform.ingestion.sources.ote.client import OteClient
 from energy_platform.ingestion.sources.ote.parser import MARKET, SOURCE, parse_im_price_response

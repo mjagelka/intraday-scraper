@@ -4,6 +4,9 @@ import pytest
 from tests.helpers import FixtureOte
 
 from energy_platform.ingestion.base import BaseScraper, FetchWindow
+from energy_platform.ingestion.sources.okte.client import OkteClient
+from energy_platform.ingestion.sources.okte.scraper import OkteIntradayScraper
+from energy_platform.ingestion.sources.ote.scraper import OteIntradayScraper
 from energy_platform.schemas import MarketPrice
 from energy_platform.worker import compute_due_at, not_before_after_attempt
 
@@ -16,10 +19,20 @@ def test_ote_next_trigger_is_latest_plus_period_plus_offset() -> None:
     assert scraper.next_trigger(LATEST, NOW) == datetime(2026, 11, 30, 12, 31, tzinfo=UTC)
 
 
-def test_ote_offset_is_configurable() -> None:
+def test_ote_offset_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The offset is a class constant, so a different value is a different class attribute.
+    monkeypatch.setattr(OteIntradayScraper, "publication_offset_seconds", 20)
     scraper = FixtureOte().scraper()
-    scraper.publication_offset_seconds = 20
     assert scraper.next_trigger(LATEST, NOW) == LATEST + timedelta(minutes=15, seconds=20)
+
+
+def test_okte_next_trigger_is_the_start_of_the_next_period_plus_margin() -> None:
+    scraper = OkteIntradayScraper(OkteClient())
+    assert scraper.next_trigger(LATEST, NOW) == LATEST + timedelta(minutes=15, seconds=5)
+
+
+def test_okte_empty_database_is_due_immediately() -> None:
+    assert OkteIntradayScraper(OkteClient()).next_trigger(None, NOW) == NOW
 
 
 def test_ote_empty_database_is_due_immediately() -> None:

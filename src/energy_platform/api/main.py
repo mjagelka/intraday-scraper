@@ -36,7 +36,7 @@ def create_app(session_factory: async_sessionmaker[AsyncSession] | None = None) 
     return app
 
 
-app = create_app()
+app = create_app()  # module-level app for uvicorn; the database engine is built at startup
 
 
 def main() -> None:

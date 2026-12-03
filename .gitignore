@@ -30,3 +30,6 @@ cez_implementation_instructions_chatgpt.md
 
 # Local evaluation / review reports (eval_1.md, eval_2.md, ...)
 eval_*
+
+# Internal implementation brief (kept locally, not part of the repository)
+docs/implementation_instructions.md

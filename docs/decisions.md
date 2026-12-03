@@ -3,9 +3,7 @@
 Short records of decisions that shaped the design, with the reason and the cost.
 
 ## 1. PostgreSQL advisory lock per scraper (no CronJob, no scheduler service)
-Two worker replicas run the same loop; `pg_try_advisory_lock(hash(source, market))` on a dedicated
-connection lets one run each trigger, with a re-check of "still due" after acquiring it. A dead
-pod's connection drops and the lock is released automatically. **Why:** no extra infrastructure and a
+Mechanism in [architecture.md](architecture.md#high-availability). **Why:** no extra infrastructure and a
 natural failover, one SOAP call per trigger. **Cost:** a worker that cannot reach the database cannot
 run; retry state is per replica, so a late period can be polled by both (see architecture).
 A Kubernetes CronJob was rejected: one-minute granularity cannot follow publication timing and its
@@ -21,21 +19,23 @@ column so conversion stays possible. **Cost:** a heavier image than plain Postgr
 `(source, market, delivery_start, duration_minutes)`. Deduplication is the key itself, and
 unique indexes on a future hypertable must include the time column anyway.
 
-## 4. SOAP polling instead of RSS triggering
+## 4. OTE: SOAP polling instead of RSS triggering
 The SOAP service is documented, typed and carries exact volumes. Polling at latest + 15 min + 60 s,
 then every 60 s, is simple and tolerant of publication lag (3–4 min seen). RSS would cut latency
 from about a minute to 15–20 s but depends on fragile title matching and a timezone-less date.
 
-## 5. SOAP over the JSON chart feed
+## 5. OTE: SOAP over the JSON chart feed
 Same prices, but volume is rounded, one date per request and it is an undocumented website internal.
 
-## 6. Single scraper: OTE IM only
-A complete vertical slice beats breadth. IDA is the first documented extension.
+## 6. One scraper first, a second to prove extensibility
+The platform started as a vertical slice with OTE IM only. OKTE (Slovak IDM) was then added as a
+pure scraper PR: its own package, one registry line, tests, fixtures and a source doc, with no
+change to the runner, worker, repository or API. It differs on purpose (JSON, UTC timestamps,
+publication ahead of delivery), which is what validated the contract. OTE IDA remains the next
+documented extension.
 
 ## 7. Bad items are skipped with a warning, not fatal
-An item without `Price` or a malformed item is never stored (no placeholder rows: consumers must
-see the gap, and the next successful run fills it). The rest of the response is saved, with one
-`WARNING` per skipped item. **Considered and rejected:** failing the whole run on any bad item. A
+Policy in [architecture.md](architecture.md#parsing-policy). **Considered and rejected:** failing the whole run on any bad item. A
 permanently bad item in the lookback window would then block all ingestion, including valid new
 records, for up to two days. **Cost:** a systematic parsing bug shows only as warnings, so those
 need watching.

@@ -1,3 +1,5 @@
+"""``GET /api/v1/prices``: filtered, ordered, paged read of the stored prices."""
+
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -27,7 +29,8 @@ class PriceOut(BaseModel):
     duration_minutes: int
     price: Decimal  # per MWh, in `currency`; serialized as a string to stay exact
     currency: str
-    traded_volume: Decimal | None  # MWh
+    # MWh; meaning is source-specific (OKTE may count both sides), see docs/okte-source.md
+    traded_volume: Decimal | None
     retrieved_at: datetime
 
 

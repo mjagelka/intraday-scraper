@@ -24,11 +24,9 @@ assumption it says so.
 - `PeriodIndex` is 1-based within the local day. Real responses for the DST days confirm the
   count: 92 items on 2026-03-29 and 100 on 2026-10-25. Indices are validated against the day's length.
 
-## Fixtures (`tests/fixtures/`)
+## Fixtures
 
-Real responses, saved unmodified: two normal days (151 items), the spring-forward day (92), the
-fall-back day (100), and the request envelope. `ote_im_missing_price.xml` is the only edited
-file: `Price` removed from one item of the first fixture (see `tests/fixtures/FIXTURES.md`).
+Real responses for normal and DST days; see [tests/fixtures/FIXTURES.md](../tests/fixtures/FIXTURES.md).
 
 ## Publication timing
 
@@ -60,6 +58,7 @@ Publication lag varies; a late period just costs a few extra retries.
   [extensions.md](extensions.md).
 
 ## Rate-limit floor
+
 No rate limit is documented. Data changes once per quarter-hour, so `min_interval_seconds = 60`
 (also the default retry interval) is more than frequent enough and polite. HTTP 429 raises
 `SourceRateLimited`; the worker honours `Retry-After` (capped at 1 h).
